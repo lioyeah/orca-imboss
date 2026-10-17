@@ -7,6 +7,7 @@ import { registerChatHandlers } from "./chat";
 import { registerCronHandlers } from "./cron";
 import { registerEmployeeHandlers } from "./employee";
 import { registerFileHandlers } from "./files";
+import { registerGraphHandlers } from "./graph";
 import { registerImageGenHandlers } from "./image-gen";
 import { registerIntegrationHandlers } from "./integrations";
 import { registerMcpHandlers } from "./mcp";
@@ -18,6 +19,7 @@ import { registerProviderHandlers } from "./provider";
 import { registerSessionHandlers } from "./session";
 import { registerSettingsHandlers } from "./settings";
 import { registerSkillHandlers } from "./skill";
+import { GRAPH_VIEW_ENABLED } from "@shared/constants/graph";
 import { registerSpendHandlers } from "./spend";
 import { registerTagHandlers } from "./tag";
 import { registerThemeHandlers } from "./theme";
@@ -54,6 +56,8 @@ export function registerRemoteHandlers(bind: Binder): void {
   if (SPEND_STATS_ENABLED) registerSpendHandlers(bind);
   // Pluggable feature: its own master switch (see `IMAGE_GENERATION_ENABLED`).
   if (IMAGE_GENERATION_ENABLED) registerImageGenHandlers(bind);
+  // Pluggable feature: its own master switch (see `GRAPH_VIEW_ENABLED`).
+  if (GRAPH_VIEW_ENABLED) registerGraphHandlers(bind);
   registerMcpHandlers(bind);
   registerMiniAppHandlers(bind);
   registerAgentSessionHandlers(bind);

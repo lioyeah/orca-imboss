@@ -21,6 +21,7 @@ import type {
   EmployeeImportResult,
   EmployeeInput,
   EmployeeSession,
+  GraphPayload,
   InstalledSkill,
   IntegrationConfigPatch,
   IntegrationPlatform,
@@ -805,6 +806,11 @@ const api = {
       ipcRenderer.invoke("spend:report", range, [
         ...chatTags,
       ]) as Promise<SpendReport>,
+  },
+
+  graph: {
+    /** The whole workspace graph (chats, employees, tags and their links). */
+    get: () => ipcRenderer.invoke("graph:get") as Promise<GraphPayload>,
   },
 
   backup: {
