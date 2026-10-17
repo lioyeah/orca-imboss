@@ -23,6 +23,7 @@ import { BuildEmployeeSystemPromptArgs } from "@shared/types";
  * [This task group chat was created from chat {fromChatId}, the boss's chat.  — only when fromChatId is set]
  * [role: generated for non-assistants; baked into ASSISTANT_SYSTEM_PROMPT for the assistant]
  * [employeePrompt: persona]
+ * [<upstream_causal_context> — DAG in-edges provenance, deliverables, milestones]
  * [report skill: assistant aggregation/progress/summary OR employee result report
  *  OR — in an employee direct chat — the "your final text is the reply" rule]
  * [@-mention handling]
@@ -51,6 +52,7 @@ export function buildEmployeeSystemPrompt({
   chatId,
   fromChatId,
   directChat,
+  upstreamCausalContext,
   toolEntries,
   toolsGuidelines,
 }: BuildEmployeeSystemPromptArgs): string {
@@ -120,10 +122,17 @@ export function buildEmployeeSystemPrompt({
     ? ASSISTANT_COMMENT_RESPONSE_PROMPT
     : COMMENT_RESPONSE_PROMPT;
 
+  // DAG Causal Context Injection: cleanly formatted XML block from graph in-edges
+  const causalContextBlock =
+    upstreamCausalContext && upstreamCausalContext.trim().length > 0
+      ? upstreamCausalContext.trim()
+      : "";
+
   const sections = [
     identityBlock,
     roleBlock,
     persona,
+    causalContextBlock,
     reportBlock,
     MENTION_HANDLING_PROMPT,
     commentBlock,
