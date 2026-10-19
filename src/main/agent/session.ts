@@ -37,7 +37,6 @@ import { getChat } from "../db/chats";
 import { getEmployee } from "../db/employees";
 import { getSession } from "../db/sessions";
 import { getSetting } from "../db/settings";
-import { buildUpstreamCausalContext } from "../graph";
 import { readMcpServers } from "../mcp-store";
 import {
   BUILTIN_SKILL_NAMES,
@@ -112,8 +111,6 @@ interface SessionSpec {
    *  (`chats.direct_employee_id`); switches the delivery rule in the prompt.
    *  Immutable after `createChat` (no update path touches the column). */
   directChat: boolean;
-  /** DAG causal context extracted along in-edges from upstream ancestors & deliverables. */
-  upstreamCausalContext: string | null;
   /** Employee display name; injected into the generated non-assistant role block. */
   employeeName: string;
   /** Employee role; injected into the generated non-assistant role block. */
@@ -507,12 +504,6 @@ export class AgentSession {
     // Defensive: a chat row that vanished between queueing and composing
     // degrades to nulls rather than failing the whole run.
     const chat = getChat(this.context.chatId);
-    // Graph-as-Infrastructure: extract upstream causal context along in-edges
-    const upstreamContext = buildUpstreamCausalContext(
-      this.context.chatId,
-      employeeId,
-    );
-
     const spec: SessionSpec = {
       employeeId,
       isAssistant,
@@ -521,7 +512,6 @@ export class AgentSession {
       // Only the conversation's own employee answers there; the assistant never
       // runs in a direct chat (see `chat:send`).
       directChat: chat?.directEmployeeId === employeeId,
-      upstreamCausalContext: upstreamContext.xml || null,
       employeeName: employee?.name ?? "",
       employeeRole: employee?.role ?? "",
       modelRef: `${model.provider}/${model.id}`,
@@ -666,7 +656,6 @@ export class AgentSession {
         chatId: spec.chatId,
         fromChatId: spec.fromChatId,
         directChat: spec.directChat,
-        upstreamCausalContext: spec.upstreamCausalContext,
         toolEntries,
         toolsGuidelines,
       });
