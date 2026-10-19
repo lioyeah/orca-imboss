@@ -41,7 +41,7 @@ import { EmployeeAvatar } from "../../../employee-avatar";
 import { FilterBar } from "../../../filter-bar";
 import { HaltButton } from "../../../halt-button";
 import { IconButton } from "../../../icon-button";
-import { IconHalt, IconSearch } from "../../../icons";
+import { IconHalt, IconPlus, IconSearch } from "../../../icons";
 import { Input } from "../../../input";
 import { ItemList } from "../../../item-list";
 import { ListPane } from "../../../list-pane";
@@ -1678,6 +1678,21 @@ export function ChatModule(): React.JSX.Element {
   const listPane = (
     <ListPane
       title={t("Chats")}
+      actions={
+        <div className="imb-pane-actions">
+          <Tooltip content={t("New Chat")} placement="bottom">
+            <button
+              type="button"
+              className="imb-icon-btn imb-pane-action-btn"
+              aria-label={t("New Chat")}
+              onClick={() => void newChat()}
+            >
+              <IconPlus className="imb-icon imb-sm" />
+            </button>
+          </Tooltip>
+          <EmployeeChatPicker />
+        </div>
+      }
       search={
         <FilterBar
           inputRef={searchInputRef}
@@ -1694,19 +1709,6 @@ export function ChatModule(): React.JSX.Element {
           emptyHint={t("No tags yet")}
           maxSelected={MAX_TAGS_PER_CHAT}
         />
-      }
-      footer={
-        // Two ways to start a conversation: the assistant (this button) and one
-        // employee (the picker beside it, which creates a direct chat on pick).
-        <div className="imb-chat-new-row">
-          <Button
-            className="imb-chat-new-button"
-            onClick={() => void newChat()}
-          >
-            {t("New Chat")}
-          </Button>
-          <EmployeeChatPicker />
-        </div>
       }
     >
       <ItemList
