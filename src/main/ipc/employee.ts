@@ -174,4 +174,9 @@ export function registerEmployeeHandlers(bind: Binder): void {
   bind("employees:importCancel", (_ctx, token: unknown) => {
     cancelEmployeeImport(assertString(token, "import token"));
   });
+
+  ipcMain.handle("employees:profileExtra", (_event, id: unknown) => {
+    const safeId = assertInteger(id, "employee id");
+    return dbEmployees.getEmployeeProfileExtra(safeId);
+  });
 }
