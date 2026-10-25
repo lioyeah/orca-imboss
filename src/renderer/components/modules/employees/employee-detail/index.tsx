@@ -148,16 +148,15 @@ export function EmployeeDetail({
   const [startingChat, setStartingChat] = useState(false);
   /** Failure of "New chat" (the jump itself lives in the app store). */
   const [chatError, setChatError] = useState<string | null>(null);
+  /** Synchronous mirror of `startingChat` (guards double clicks in one frame). */
+  const startingChatRef = useRef(false);
+
   const [editingField, setEditingField] = useState<"name" | "role" | null>(
     null,
   );
   const [fieldDraft, setFieldDraft] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Synchronous mirror of `startingChat` (guards double clicks in one frame). */
-  const startingChatRef = useRef(false);
-  // Guards the double commit from the blur that fires when the inline input
-  // unmounts after Enter/Escape already closed it (chat-module title pattern).
   const fieldDoneRef = useRef(false);
 
   // Extra profile metrics and task history
@@ -240,6 +239,37 @@ export function EmployeeDetail({
 
   const triggerPicker = (): void => fileRef.current?.click();
 
+  // In-place editing of the single name/role display: Enter or blur commits
+  // through the same debounced `scheduleSave`, Escape cancels. An empty or
+  // unchanged name is a silent no-op (house pattern); an empty role is allowed
+  // and simply displays as "—".
+  const beginEdit = (field: "name" | "role"): void => {
+    fieldDoneRef.current = false;
+    setFieldDraft(field === "name" ? (form.name ?? "") : (form.role ?? ""));
+    setEditingField(field);
+  };
+
+  const cancelEdit = (): void => {
+    fieldDoneRef.current = true;
+    setEditingField(null);
+  };
+
+  const commitEdit = (): void => {
+    if (fieldDoneRef.current) return;
+    fieldDoneRef.current = true;
+    const field = editingField;
+    setEditingField(null);
+    if (field === null) return;
+    const draft = fieldDraft;
+    if (field === "name") {
+      const next = draft.trim();
+      if (next.length === 0 || next === (form.name ?? "").trim()) return;
+      scheduleSave({ ...form, name: next });
+    } else if (draft !== (form.role ?? "")) {
+      scheduleSave({ ...form, role: draft });
+    }
+  };
+
   /**
    * Create a fresh conversation with this employee and jump into it.
    *
@@ -286,37 +316,6 @@ export function EmployeeDetail({
       setExportError(err instanceof Error ? err.message : String(err));
     } finally {
       setExporting(false);
-    }
-  };
-
-  // In-place editing of the single name/role display: Enter or blur commits
-  // through the same debounced `scheduleSave`, Escape cancels. An empty or
-  // unchanged name is a silent no-op (house pattern); an empty role is allowed
-  // and simply displays as "—".
-  const beginEdit = (field: "name" | "role"): void => {
-    fieldDoneRef.current = false;
-    setFieldDraft(field === "name" ? (form.name ?? "") : (form.role ?? ""));
-    setEditingField(field);
-  };
-
-  const cancelEdit = (): void => {
-    fieldDoneRef.current = true;
-    setEditingField(null);
-  };
-
-  const commitEdit = (): void => {
-    if (fieldDoneRef.current) return;
-    fieldDoneRef.current = true;
-    const field = editingField;
-    setEditingField(null);
-    if (field === null) return;
-    const draft = fieldDraft;
-    if (field === "name") {
-      const next = draft.trim();
-      if (next.length === 0 || next === (form.name ?? "").trim()) return;
-      scheduleSave({ ...form, name: next });
-    } else if (draft !== (form.role ?? "")) {
-      scheduleSave({ ...form, role: draft });
     }
   };
 
@@ -509,30 +508,48 @@ export function EmployeeDetail({
           </div>
 
           <div className="imb-widget-actions">
-            <Tooltip content={t("Dispatch Task")}>
-              <button
-                type="button"
-                className="imb-widget-btn imb-widget-btn-summon"
-                onClick={() => void handleDispatchTask()}
-                disabled={summoning}
-                aria-label={t("Dispatch Task")}
-              >
-                <IconSendRocket />
-                <span>{t("Dispatch")}</span>
-              </button>
-            </Tooltip>
-
             {!isAssistant && (
-              <Tooltip content={t("Retire/Shred Card")}>
-                <button
-                  type="button"
-                  className="imb-widget-btn imb-widget-btn-danger"
-                  onClick={() => setRemoveOpen(true)}
-                  aria-label={t("Delete")}
+              <>
+                <Tooltip content={t("Start a new conversation with this employee")}>
+                  <button
+                    type="button"
+                    className="imb-widget-btn imb-widget-btn-summon"
+                    onClick={() => void startNewChat()}
+                    disabled={startingChat || onNewChat === undefined}
+                    aria-label={t("New Chat")}
+                  >
+                    <IconSendRocket />
+                    <span>{t("New Chat")}</span>
+                  </button>
+                </Tooltip>
+
+                <Tooltip
+                  content={t(
+                    "Export this employee with its MCP settings and skill folders as a zip. Credential values are cleared.",
+                  )}
                 >
-                  <IconTrash />
-                </button>
-              </Tooltip>
+                  <button
+                    type="button"
+                    className="imb-widget-btn"
+                    onClick={() => void runExport()}
+                    disabled={exporting}
+                    aria-label={t("Export")}
+                  >
+                    <span>{t("Export")}</span>
+                  </button>
+                </Tooltip>
+
+                <Tooltip content={t("Retire/Shred Card")}>
+                  <button
+                    type="button"
+                    className="imb-widget-btn imb-widget-btn-danger"
+                    onClick={() => setRemoveOpen(true)}
+                    aria-label={t("Delete")}
+                  >
+                    <IconTrash />
+                  </button>
+                </Tooltip>
+              </>
             )}
           </div>
         </div>
@@ -693,6 +710,17 @@ export function EmployeeDetail({
           <p className="imb-error-text imb-employee-avatar-error">
             {avatarError}
           </p>
+        )}
+        {exportError !== null && (
+          <p className="imb-error-text imb-employee-export-note">
+            {exportError}
+          </p>
+        )}
+        {chatError !== null && (
+          <p className="imb-error-text imb-employee-export-note">{chatError}</p>
+        )}
+        {exportNotice !== null && (
+          <p className="imb-employee-export-note imb-mono">{exportNotice}</p>
         )}
 
         {/* 4 Pure Accomplishment Performance Metrics */}
@@ -1129,3 +1157,5 @@ function formatBytes(bytes: number): string {
   }
   return `${value.toFixed(value >= 10 ? 0 : 1)} ${units[unit]}`;
 }
+
+
