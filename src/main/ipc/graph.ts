@@ -3,7 +3,6 @@ import type {
   TaskWorkflowGraph,
   WorkflowDefinition,
 } from "@shared/types";
-import { ipcMain } from "electron";
 import { buildGraph } from "../db/graph";
 import { buildTaskWorkflowGraph } from "../db/task-graph";
 import {
@@ -13,50 +12,60 @@ import {
   listWorkflows,
   saveWorkflow,
 } from "../db/workflows";
-import { optimizeWorkflowWithAI } from "../agent/workflow-copilot.ts";
+import { optimizeWorkflowWithAI } from "../agent/workflow-copilot";
+import type { Binder } from "../rpc/types";
 
-export function registerGraphHandlers(): void {
+export function registerGraphHandlers(bind: Binder): void {
   // Legacy graph
-  ipcMain.handle("graph:get", (): GraphPayload => buildGraph());
+  bind("graph:get", (): GraphPayload => buildGraph());
 
   // Unified Metro-Rail Task Graph & Workflow handlers
-  ipcMain.handle(
+  bind(
     "graph:getTasks",
-    (_event, targetChatId?: number): TaskWorkflowGraph =>
-      buildTaskWorkflowGraph(targetChatId),
+    (_ctx, targetChatId?: unknown): TaskWorkflowGraph =>
+      buildTaskWorkflowGraph(
+        typeof targetChatId === "number" ? targetChatId : undefined,
+      ),
   );
 
-  ipcMain.handle(
+  bind(
     "graph:listWorkflows",
     (): WorkflowDefinition[] => listWorkflows(),
   );
 
-  ipcMain.handle(
+  bind(
     "graph:getWorkflow",
-    (_event, id: string): WorkflowDefinition | null => getWorkflow(id),
+    (_ctx, id: unknown): WorkflowDefinition | null => getWorkflow(String(id)),
   );
 
-  ipcMain.handle(
+  bind(
     "graph:saveWorkflow",
-    (_event, wf: WorkflowDefinition): WorkflowDefinition => saveWorkflow(wf),
+    (_ctx, wf: unknown): WorkflowDefinition =>
+      saveWorkflow(wf as WorkflowDefinition),
   );
 
-  ipcMain.handle(
+  bind(
     "graph:deleteWorkflow",
-    (_event, id: string): boolean => deleteWorkflow(id),
+    (_ctx, id: unknown): boolean => deleteWorkflow(String(id)),
   );
 
-  ipcMain.handle(
+  bind(
     "graph:exportToWorkflow",
-    (_event, graph: TaskWorkflowGraph, title?: string): WorkflowDefinition =>
-      exportTaskGraphToWorkflow(graph, title),
+    (_ctx, graph: unknown, title?: unknown): WorkflowDefinition =>
+      exportTaskGraphToWorkflow(
+        graph as TaskWorkflowGraph,
+        typeof title === "string" ? title : undefined,
+      ),
   );
 
-  ipcMain.handle(
+  bind(
     "graph:copilotOptimize",
     (
-      _event,
-      input: { prompt?: string; workflow?: WorkflowDefinition },
-    ): Promise<WorkflowDefinition> => optimizeWorkflowWithAI(input),
+      _ctx,
+      input: unknown,
+    ): Promise<WorkflowDefinition> =>
+      optimizeWorkflowWithAI(
+        input as { prompt?: string; workflow?: WorkflowDefinition },
+      ),
   );
 }
