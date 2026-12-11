@@ -1,0 +1,208 @@
+/*
+ * Private theme — "quiet" pass.
+ *
+ * Loaded after `src/renderer/styles/tokens.css`, and ~95% of the app's CSS is
+ * driven by the custom properties defined there (1224 `var(--imb-*)` reads vs
+ * ~85 hardcoded colours), so this file restyles every surface at once.
+ *
+ * Direction: modern, quiet, soft, unified (Collect UI craft).
+ *   - surfaces are layered neutrals a few percent apart, separated by hairlines
+ *     instead of contrast jumps
+ *   - one deep, calm green as the only accent, used for the primary action and
+ *     small highlights only
+ *   - the sent bubble is a pale sage tint, not a saturated green block
+ *   - softer corners (6/10/14), multi-layer diffuse shadows, and silky spring-eased motion
+ *
+ * Rules of the layer (see scripts/private/README.md): prefer a token over a
+ * selector, prefer this directory over an upstream file. Anything a token
+ * cannot express goes in `overrides.css`, which loads after this file.
+ *
+ * Light theme: the default, and what "light" forced in Settings › Appearance uses.
+ */
+:root,
+:root[data-theme-mode="light"] {
+  /* Self-check: this reads back as 1 when the private layer is loaded. */
+  --imb-private-layer: 1;
+
+  /* Surfaces — Collect UI layered stone canvas, near-white panes, hairline seams. */
+  --imb-bg: #f3f3f1;
+  --imb-surface: #ffffff;
+  --imb-fg: #1b1d1c;
+  --imb-muted: #6e7573;
+  --imb-border: rgba(20, 28, 24, 0.08);
+
+  /* One accent: a calm pine green, balanced for both themes (~4.3:1 against
+     white and against the dark canvas), so it can carry white text on the
+     primary button and still read as text on a dark background.
+
+     NOTE the live accent is NOT taken from here: `applyThemeAccent()`
+     (src/renderer/theme.ts) writes --imb-accent and its derived hover/active/
+     success/soft/focus-ring INLINE on <html>, from the stored theme.color, and
+     an inline value beats every stylesheet. The value below is only a fallback
+     for the moment before the theme state arrives. To change the accent for
+     real, change the default/preset hex in src/renderer/theme.ts (THEME_COLORS)
+     and src/main/theme.ts (DEFAULT_COLOR). */
+  --imb-accent: #31895f;
+  --imb-accent-on: #ffffff;
+  --imb-accent-hover: #3d9a6d;
+  --imb-accent-active: #246b48;
+  --imb-success: #31895f;
+  --imb-warn: #c98a1f;
+  --imb-danger: #c9554f;
+
+  /* The sent bubble is a tint, not a block of colour. */
+  --imb-bubble-self: #e4efe8;
+  --imb-bubble-text: #17281f;
+
+  /* The received bubble needs its own fill: the thread pane is --imb-surface,
+     so a bubble on --imb-surface has no boundary of its own. */
+  --imb-private-bubble-other: #ffffff;
+
+  /* Accent as TEXT (labels, chips, links, the active nav row) is a different
+     job from accent as FILL (primary button, unread badge). Upstream derives
+     one value for both themes — `--imb-accent-active`, accent lightness -10% —
+     which reads well on the light canvas but turns muddy on the dark one. So
+     the private layer keeps its own mode-aware pair, mixed from the live
+     accent so it still follows the picker in Settings › Theme. */
+  --imb-private-accent-text: color-mix(
+    in oklab,
+    var(--imb-accent) 74%,
+    #000000
+  );
+
+  --imb-radius-sm: 6px;
+  --imb-radius-md: 10px;
+  --imb-radius-lg: 14px;
+  --imb-elev-ring: 0 0 0 1px var(--imb-border);
+  --imb-elev-raised:
+    0 1px 2px rgba(20, 28, 24, 0.03),
+    0 4px 16px -2px rgba(20, 28, 24, 0.05),
+    0 12px 32px -4px rgba(20, 28, 24, 0.03);
+
+  --imb-motion-fast: 120ms;
+  --imb-motion-base: 200ms;
+  --imb-ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* ---------------------------------------------------------------------
+   * Round 3 — rhythm, motion, states.
+   *
+   * Upstream's scale mixes tokens with raw 2/3/5/6/9/10/11/14px values, so
+   * two rows that should have matched slowly drifted apart. These are the
+   * roles the spacing scale does not name yet: a row height, a control
+   * height, a looping cadence, a disabled dim, the top of the elevation
+   * ladder, and the reading measure.
+   * ------------------------------------------------------------------- */
+
+  /* Two row heights and two control heights — a ladder, not a menu. */
+  --imb-private-h-row: 36px;
+  --imb-private-h-control: 36px;
+  --imb-private-h-control-sm: 28px;
+
+  /* Every looping indicator runs at one cadence, so a busy screen has one
+     heartbeat instead of five (0.8 / 1 / 1.2 / 1.5 / 1.6s upstream). */
+  --imb-private-motion-pulse: 1.4s;
+  --imb-private-motion-spin: 800ms;
+  --imb-private-motion-enter: 280ms;
+
+  /* One dim for "not available" (upstream used three: 0.5, 0.55, 0.6), one
+     cursor, one ink for "went wrong". */
+  --imb-private-state-dim: 0.5;
+
+  /* One tint for "this is the current item", shared by the nav row and the
+     list row: the same idea was three different colours a few pixels apart
+     (10% in the nav, 15% for a list row, 18% for the selected one), and the
+     weakest of them had to shout `!important` to be seen at all. */
+  --imb-private-tint-current: color-mix(
+    in oklab,
+    var(--imb-accent) 12%,
+    transparent
+  );
+
+  /* The top of the elevation ladder: a panel that floats above the page. */
+  --imb-private-elev-overlay:
+    0 2px 6px rgba(20, 28, 24, 0.06),
+    0 14px 40px -4px rgba(20, 28, 24, 0.14);
+
+  /* The widest a line of conversation is allowed to get. A 2,500px window
+     otherwise turns a 15px sentence into a 1,400px line, and the eye loses
+     the start of the next one. */
+  --imb-private-measure: 760px;
+
+  /* Upstream's smallest step (11px) is below comfortable reading on both
+     canvases; small print moves up one pixel, everything else stays put. */
+  --imb-text-xs: 12px;
+}
+
+/* Dark theme: the OS prefers dark and the user has not forced light. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme-mode="light"]) {
+    --imb-bg: #121413;
+    --imb-surface: #1a1d1c;
+    --imb-fg: #eef0ee;
+    --imb-muted: #9ba39f;
+    --imb-border: rgba(255, 255, 255, 0.07);
+
+    --imb-accent: #45a37b;
+    --imb-accent-on: #10201a;
+    --imb-accent-hover: #52b088;
+    --imb-accent-active: #5cbd93;
+    --imb-success: #45a37b;
+    --imb-warn: #d9a13f;
+    --imb-danger: #d9706a;
+
+    --imb-bubble-self: #203328;
+    --imb-bubble-text: #e1ede6;
+    --imb-private-bubble-other: #222624;
+    --imb-private-accent-text: color-mix(
+      in oklab,
+      var(--imb-accent) 55%,
+      #ffffff
+    );
+
+    /* Collect UI dark elevation: multi-stop ambient depth with specular rim */
+    --imb-elev-raised:
+      0 0 0 1px rgba(255, 255, 255, 0.06),
+      0 2px 8px rgba(0, 0, 0, 0.35),
+      0 12px 32px -4px rgba(0, 0, 0, 0.55);
+    --imb-private-elev-overlay:
+      0 0 0 1px rgba(255, 255, 255, 0.09),
+      0 8px 24px -2px rgba(0, 0, 0, 0.65),
+      0 24px 54px -6px rgba(0, 0, 0, 0.75);
+  }
+}
+
+/* Dark theme: forced in Settings › Appearance. */
+:root[data-theme-mode="dark"] {
+  --imb-bg: #121413;
+  --imb-surface: #1a1d1c;
+  --imb-fg: #eef0ee;
+  --imb-muted: #9ba39f;
+  --imb-border: rgba(255, 255, 255, 0.07);
+
+  --imb-accent: #45a37b;
+  --imb-accent-on: #10201a;
+  --imb-accent-hover: #52b088;
+  --imb-accent-active: #5cbd93;
+  --imb-success: #45a37b;
+  --imb-warn: #d9a13f;
+  --imb-danger: #d9706a;
+
+  --imb-bubble-self: #203328;
+  --imb-bubble-text: #e1ede6;
+  --imb-private-bubble-other: #222624;
+  --imb-private-accent-text: color-mix(
+    in oklab,
+    var(--imb-accent) 55%,
+    #ffffff
+  );
+
+  /* Collect UI dark elevation: multi-stop ambient depth with specular rim */
+  --imb-elev-raised:
+    0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 2px 8px rgba(0, 0, 0, 0.35),
+    0 12px 32px -4px rgba(0, 0, 0, 0.55);
+  --imb-private-elev-overlay:
+    0 0 0 1px rgba(255, 255, 255, 0.09),
+    0 8px 24px -2px rgba(0, 0, 0, 0.65),
+    0 24px 54px -6px rgba(0, 0, 0, 0.75);
+}

@@ -7,6 +7,10 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import { initAppStore } from "./app-store";
 import { TRANSLATIONS } from "./locale";
+// Must stay LAST: module execution is depth-first in import order, so this
+// injects the private stylesheets after every upstream component stylesheet.
+// Moving it up makes upstream rules win the cascade (they are equally specific).
+import "./private";
 
 setupL10N(imb.initialLocale, TRANSLATIONS);
 await initAppStore();
